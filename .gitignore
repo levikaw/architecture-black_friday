@@ -1,1 +1,4 @@
 venv
+*.drawio
+.DS_Store
+.env
