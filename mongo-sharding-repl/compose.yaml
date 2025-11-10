@@ -1,0 +1,347 @@
+name: mongo-sharding-repl
+services:
+  config:
+    image: mongo:latest
+    container_name: config 
+    profiles: ["db"]
+    restart: always
+    ports:
+      - $CONFIG_PORT:$CONFIG_PORT
+    environment:
+      - CONFIG_PORT=$CONFIG_PORT
+    networks:
+      app-network:
+        ipv4_address: $CONFIG_IP
+    volumes:
+      - config-data:/data/db
+      - ./scripts/config-init.sh:/scripts/config-init.sh
+    command:
+      [
+        "--configsvr",
+        "--replSet",
+        "config_server",
+        "--bind_ip_all",
+        "--port",
+        $CONFIG_PORT
+      ] 
+    healthcheck:
+      test: [ "CMD", "mongo", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      start_period: 10s
+
+  shard1:
+    image: mongo:latest
+    container_name: shard1
+    profiles: ["db"]
+    restart: always
+    depends_on:
+      - config
+    ports:
+      - $SHARD1_PORT:$SHARD1_PORT
+    environment:
+      - SHARD1_PORT=$SHARD1_PORT
+      - REPL1_1_PORT=$REPL1_1_PORT
+      - REPL1_2_PORT=$REPL1_2_PORT
+      - REPL1_3_PORT=$REPL1_3_PORT
+    networks:
+      app-network:
+        ipv4_address: $SHARD1_IP
+    volumes:
+      - shard1-data:/data/db
+      - ./scripts/shard1-init.sh:/scripts/shard1-init.sh
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard1",
+        "--bind_ip_all",
+        "--port",
+        $SHARD1_PORT
+      ]
+    healthcheck:
+      test: [ "CMD", "mongo", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      start_period: 10s
+
+  repl1_1:
+    image: mongo:latest
+    container_name: repl1_1
+    depends_on:
+      - shard1
+    profiles: ["db"]
+    restart: always
+    environment:
+      - REPL1_1_PORT=$REPL1_1_PORT
+    ports:
+      - $REPL1_1_PORT:$REPL1_1_PORT
+    networks:
+      app-network:
+        ipv4_address: $REPL1_1_IP
+    volumes:
+      - repl1_1-data:/data/db
+    command:
+      [
+        "--replSet",
+        "shard1",
+        "--bind_ip_all",
+        "--port",
+        $REPL1_1_PORT
+      ]
+    healthcheck:
+      test: [ "CMD", "mongo", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      start_period: 10s
+
+  repl1_2:
+    image: mongo:latest
+    container_name: repl1_2
+    depends_on:
+      - shard1
+    profiles: ["db"]
+    restart: always
+    environment:
+      - REPL1_2_PORT=$REPL1_2_PORT
+    ports:
+      - $REPL1_2_PORT:$REPL1_2_PORT
+    networks:
+      app-network:
+        ipv4_address: $REPL1_2_IP
+    volumes:
+      - repl1_2-data:/data/db
+    command:
+      [
+        "--replSet",
+        "shard1",
+        "--bind_ip_all",
+        "--port",
+        $REPL1_2_PORT
+      ]
+    healthcheck:
+      test: [ "CMD", "mongo", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      start_period: 10s
+
+  repl1_3:
+    image: mongo:latest
+    container_name: repl1_3
+    depends_on:
+      - shard1
+    profiles: ["db"]
+    restart: always
+    environment:
+      - REPL1_3_PORT=$REPL1_3_PORT
+    ports:
+      - $REPL1_3_PORT:$REPL1_3_PORT
+    networks:
+      app-network:
+        ipv4_address: $REPL1_3_IP
+    volumes:
+      - repl1_3-data:/data/db
+    command:
+      [
+        "--replSet",
+        "shard1",
+        "--bind_ip_all",
+        "--port",
+        $REPL1_3_PORT
+      ]
+    healthcheck:
+      test: [ "CMD", "mongo", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      start_period: 10s
+
+  shard2:
+    image: mongo:latest
+    container_name: shard2
+    profiles: ["db"]
+    restart: always
+    depends_on:
+      - config
+    ports:
+      - $SHARD2_PORT:$SHARD2_PORT
+    environment:
+      - SHARD2_PORT=$SHARD2_PORT
+      - REPL2_1_PORT=$REPL2_1_PORT
+      - REPL2_2_PORT=$REPL2_2_PORT
+      - REPL2_3_PORT=$REPL2_3_PORT
+    networks:
+      app-network:
+        ipv4_address: $SHARD2_IP
+    volumes:
+      - shard2-data:/data/db
+      - ./scripts/shard2-init.sh:/scripts/shard2-init.sh
+    command:
+      [
+        "--shardsvr",
+        "--replSet",
+        "shard2", 
+        "--bind_ip_all",
+        "--port",
+        $SHARD2_PORT
+      ]
+    healthcheck:
+      test: [ "CMD", "mongo", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      start_period: 10s
+
+  repl2_1:
+    image: mongo:latest
+    container_name: repl2_1
+    depends_on:
+      - shard2
+    profiles: ["db"]
+    restart: always
+    environment:
+      - REPL2_1_PORT=$REPL2_1_PORT
+    ports:
+      - $REPL2_1_PORT:$REPL2_1_PORT
+    networks:
+      app-network:
+        ipv4_address: $REPL2_1_IP
+    volumes:
+      - repl2_1-data:/data/db
+    command:
+      [
+        "--replSet",
+        "shard2",
+        "--bind_ip_all",
+        "--port",
+        $REPL2_1_PORT
+      ]
+    healthcheck:
+      test: [ "CMD", "mongo", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      start_period: 10s
+
+  repl2_2:
+    image: mongo:latest
+    container_name: repl2_2
+    depends_on:
+      - shard2
+    profiles: ["db"]
+    restart: always
+    environment:
+      - REPL2_2_PORT=$REPL2_2_PORT
+    ports:
+      - $REPL2_2_PORT:$REPL2_2_PORT
+    networks:
+      app-network:
+        ipv4_address: $REPL2_2_IP
+    volumes:
+      - repl2_2-data:/data/db
+    command:
+      [
+        "--replSet",
+        "shard2",
+        "--bind_ip_all",
+        "--port",
+        $REPL2_2_PORT
+      ]
+    healthcheck:
+      test: [ "CMD", "mongo", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      start_period: 10s
+
+  repl2_3:
+    image: mongo:latest
+    container_name: repl2_3
+    depends_on:
+      - shard2
+    profiles: ["db"]
+    restart: always
+    environment:
+      - REPL2_3_PORT=$REPL2_3_PORT
+    ports:
+      - $REPL2_3_PORT:$REPL2_3_PORT
+    networks:
+      app-network:
+        ipv4_address: $REPL2_3_IP
+    volumes:
+      - repl2_3-data:/data/db
+    command:
+      [
+        "--replSet",
+        "shard2",
+        "--bind_ip_all",
+        "--port",
+        $REPL2_3_PORT
+      ]
+    healthcheck:
+      test: [ "CMD", "mongo", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      start_period: 10s
+
+  router:
+    image: mongo:latest
+    container_name: router
+    profiles: ["db"]
+    restart: always
+    depends_on:
+      - config
+      - shard1
+      - shard2
+    volumes:
+      - router-data:/data/db
+      - ./scripts/router-init.sh:/scripts/router-init.sh
+    ports:
+      - $ROUTER_PORT:$ROUTER_PORT
+    networks:
+      app-network:
+        ipv4_address: $ROUTER_IP
+    environment:
+      - ROUTER_PORT=$ROUTER_PORT
+      - SHARD1_PORT=$SHARD1_PORT
+      - SHARD2_PORT=$SHARD2_PORT
+      - MONGODB_DATABASE_NAME=$MONGODB_DATABASE_NAME
+    command:
+      [
+        "mongos",
+        "--configdb", 
+        "config_server/config:27017",
+        "--bind_ip_all",
+        "--port",
+        $ROUTER_PORT
+      ]
+    healthcheck:
+      test: [ "CMD", "mongo", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      start_period: 10s
+
+  pymongo_api:
+    container_name: pymongo_api
+    build: 
+      context: api_app
+      dockerfile: Dockerfile
+    profiles: ["app"]
+    depends_on:
+      - router
+      - shard2
+      - shard1
+      - config
+    ports:
+      - $API_PORT:8080
+    networks:
+      app-network:
+    environment:
+      MONGODB_URL: mongodb://router:$ROUTER_PORT
+      MONGODB_DATABASE_NAME: $MONGODB_DATABASE_NAME
+
+volumes:
+  config-data:
+  shard1-data:
+  shard2-data:
+  router-data:
+  repl1_1-data:
+  repl1_2-data:
+  repl1_3-data:
+  repl2_1-data:
+  repl2_2-data:
+  repl2_3-data:
+
+networks:
+  app-network:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: $SUBNET
